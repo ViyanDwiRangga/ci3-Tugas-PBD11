@@ -36,6 +36,12 @@ $active = isset($active_menu) ? $active_menu : 'dashboard';
 				</a>
 			</li>
 			<li class="nav-item">
+				<a class="nav-link <?= $active === 'mahasiswa-cari' ? 'active' : ''; ?>" href="<?= site_url('mahasiswa/cari'); ?>">
+					<i class="bi bi-search"></i>
+					<span>Cari &amp; Update</span>
+				</a>
+			</li>
+			<li class="nav-item">
 				<a class="nav-link <?= $active === 'profil' ? 'active' : ''; ?>" href="<?= site_url('profil'); ?>">
 					<i class="bi bi-person-circle"></i>
 					<span>Profil</span>

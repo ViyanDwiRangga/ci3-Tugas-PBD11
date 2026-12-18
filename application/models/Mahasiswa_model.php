@@ -82,6 +82,33 @@ class Mahasiswa_model extends CI_Model {
 	}
 
 	/**
+	 * Mengambil satu mahasiswa dari tabel MySQL berdasarkan id.
+	 * Dipakai endpoint AJAX get_mahasiswa().
+	 *
+	 * @param int $id
+	 * @return object|null NULL jika tidak ditemukan
+	 */
+	public function get_by_id($id)
+	{
+		$this->db->where('id', $id);
+		return $this->db->get('mahasiswa')->row();
+	}
+
+	/**
+	 * Memperbarui nim, nama, dan email mahasiswa berdasarkan id.
+	 * where() wajib ada agar hanya satu baris yang berubah.
+	 *
+	 * @param int   $id
+	 * @param array $data Berisi nim, nama, email
+	 * @return bool
+	 */
+	public function update_data($id, $data)
+	{
+		$this->db->where('id', $id);
+		return $this->db->update('mahasiswa', $data);
+	}
+
+	/**
 	 * Data dummy mahasiswa.
 	 *
 	 * Pada aplikasi nyata, method ini diganti dengan query database,

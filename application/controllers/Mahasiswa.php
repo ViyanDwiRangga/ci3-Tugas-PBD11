@@ -4,8 +4,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 /**
  * Controller Mahasiswa
  *
- * Menangani halaman daftar mahasiswa (dengan pagination) dan
- * halaman form tambah mahasiswa.
+ * Menangani halaman daftar mahasiswa (dengan pagination),
+ * halaman form tambah mahasiswa, serta pencarian dan update data
+ * mahasiswa lewat AJAX + JSON (cari, get_mahasiswa, update).
  */
 class Mahasiswa extends CI_Controller {
 
@@ -106,5 +107,90 @@ class Mahasiswa extends CI_Controller {
 		);
 
 		redirect('mahasiswa');
+	}
+
+	/**
+	 * Halaman form pencarian + update mahasiswa (AJAX, tanpa reload).
+	 */
+	public function cari()
+	{
+		$data = array(
+			'title'       => 'Cari & Update Mahasiswa',
+			'active_menu' => 'mahasiswa-cari',
+		);
+
+		$this->load->view('templates/header', $data);
+		$this->load->view('templates/navbar', $data);
+		$this->load->view('templates/sidebar', $data);
+		$this->load->view('mahasiswa/cari', $data);
+		$this->load->view('templates/footer', $data);
+		$this->load->view('templates/scripts', $data);
+	}
+
+	/**
+	 * Endpoint JSON pencarian: /mahasiswa/get_mahasiswa/{id}
+	 * Selalu mengirim JSON valid; jika tidak ada, {"error": "..."}.
+	 *
+	 * @param string $id
+	 */
+	public function get_mahasiswa($id = '')
+	{
+		$data = NULL;
+
+		if (ctype_digit((string) $id))
+		{
+			$data = $this->mahasiswa_model->get_by_id($id);
+		}
+
+		if ( ! $data)
+		{
+			$data = array('error' => 'Data tidak ditemukan');
+		}
+
+		$this->output
+			->set_content_type('application/json')
+			->set_output(json_encode($data));
+	}
+
+	/**
+	 * Endpoint JSON update (POST): /mahasiswa/update
+	 * Validasi dilakukan di server, bukan hanya di JavaScript.
+	 */
+	public function update()
+	{
+		$id    = $this->input->post('id', TRUE);
+		$nim   = trim((string) $this->input->post('nim', TRUE));
+		$nama  = trim((string) $this->input->post('nama', TRUE));
+		$email = trim((string) $this->input->post('email', TRUE));
+
+		if ($this->input->method() !== 'post'
+			|| ! ctype_digit((string) $id)
+			|| $nim === '' || $nama === '' || $email === ''
+			|| strlen($nim) > 20 || strlen($nama) > 100 || strlen($email) > 100
+			|| ! filter_var($email, FILTER_VALIDATE_EMAIL))
+		{
+			$status = array('status' => FALSE, 'pesan' => 'Data tidak valid');
+		}
+		elseif ( ! $this->mahasiswa_model->get_by_id($id))
+		{
+			$status = array('status' => FALSE, 'pesan' => 'Data tidak ditemukan');
+		}
+		else
+		{
+			$this->mahasiswa_model->update_data($id, array(
+				'nim'   => $nim,
+				'nama'  => $nama,
+				'email' => $email,
+			));
+			$status = array('status' => TRUE, 'pesan' => 'Data berhasil diperbarui');
+		}
+
+		// Token CSRF diperbarui setiap request POST (csrf_regenerate = TRUE),
+		// jadi token terbaru dikirim balik agar AJAX berikutnya tetap valid.
+		$status['csrf_hash'] = $this->security->get_csrf_hash();
+
+		$this->output
+			->set_content_type('application/json')
+			->set_output(json_encode($status));
 	}
 }
